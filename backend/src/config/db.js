@@ -1,9 +1,4 @@
-
 const { Pool } = require("pg");
-
-console.log("DB USER:", process.env.DB_USER);
-console.log("DB NAME:", process.env.DB_NAME);
-console.log("DB PASSWORD EXISTS:", Boolean(process.env.DB_PASSWORD));
 
 const pool = new Pool({
     host: process.env.DB_HOST,
