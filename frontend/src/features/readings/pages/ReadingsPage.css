@@ -1,0 +1,27 @@
+
+.readings-page {
+  min-height: 100vh;
+  padding: 40px;
+  background: #f5f8fa;
+}
+
+.readings-header {
+  margin-bottom: 28px;
+}
+
+.readings-header h1 {
+  margin: 0 0 8px;
+  color: #1e293b;
+  font-size: 28px;
+}
+
+.readings-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+@media (max-width: 600px) {
+  .readings-page {
+    padding: 20px;
+  }
+}
