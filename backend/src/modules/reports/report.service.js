@@ -1,6 +1,14 @@
 
 const { pool } = require("../../config/db");
 
+// Reusable summary formatter
+const formatSummary = (summary) => ({
+    highest: summary.highest === null ? null : Number(summary.highest),
+    lowest: summary.lowest === null ? null : Number(summary.lowest),
+    average: summary.average === null ? null : Number(summary.average),
+    total: Number(summary.total)
+});
+
 // Get overall glucose summary
 const getGlucoseSummary = async (userId) => {
     const result = await pool.query(
@@ -14,14 +22,7 @@ const getGlucoseSummary = async (userId) => {
         [userId]
     );
 
-    const summary = result.rows[0];
-
-    return {
-        highest: summary.highest,
-        lowest: summary.lowest,
-        average: summary.average,
-        total: Number(summary.total)
-    };
+    return formatSummary(result.rows[0]);
 };
 
 // Get daily report
@@ -62,14 +63,7 @@ const getMonthToDateReport = async (userId, selectedDate) => {
         [userId, selectedDate]
     );
 
-    const summary = result.rows[0];
-
-    return {
-        highest: summary.highest,
-        lowest: summary.lowest,
-        average: summary.average,
-        total: Number(summary.total)
-    };
+    return formatSummary(result.rows[0]);
 };
 
 // Get previous month report
@@ -82,19 +76,22 @@ const getPreviousMonthReport = async (userId) => {
             COUNT(*) AS total
          FROM readings
          WHERE user_id = $1
-         AND reading_date >= DATE_TRUNC('month', CURRENT_DATE - INTERVAL '1 month')::date
-         AND reading_date < DATE_TRUNC('month', CURRENT_DATE)::date`,
+         AND reading_date >= (
+            DATE_TRUNC(
+                'month',
+                (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata') - INTERVAL '1 month'
+            )::date
+         )
+         AND reading_date < (
+            DATE_TRUNC(
+                'month',
+                CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata'
+            )::date
+         )`,
         [userId]
     );
 
-    const summary = result.rows[0];
-
-    return {
-        highest: summary.highest,
-        lowest: summary.lowest,
-        average: summary.average,
-        total: Number(summary.total)
-    };
+    return formatSummary(result.rows[0]);
 };
 
 module.exports = {

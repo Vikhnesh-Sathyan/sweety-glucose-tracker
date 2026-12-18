@@ -6,6 +6,8 @@ const {
     getPreviousMonthReport
 } = require("./report.service");
 
+const { validateReportDate } = require("./report.validation");
+
 // Overall summary
 const getSummary = async (req, res) => {
     try {
@@ -29,17 +31,16 @@ const getDaily = async (req, res) => {
     try {
         const { date } = req.query;
 
-        if (!date) {
+        const validationError = validateReportDate(date);
+
+        if (validationError) {
             return res.status(400).json({
                 success: false,
-                message: "Please select a date."
+                message: validationError
             });
         }
 
-        const readings = await getDailyReport(
-            req.user.id,
-            date
-        );
+        const readings = await getDailyReport(req.user.id, date);
 
         return res.status(200).json({
             success: true,
@@ -61,17 +62,16 @@ const getMonthToDate = async (req, res) => {
     try {
         const { date } = req.query;
 
-        if (!date) {
+        const validationError = validateReportDate(date);
+
+        if (validationError) {
             return res.status(400).json({
                 success: false,
-                message: "Please select a date."
+                message: validationError
             });
         }
 
-        const report = await getMonthToDateReport(
-            req.user.id,
-            date
-        );
+        const report = await getMonthToDateReport(req.user.id, date);
 
         return res.status(200).json({
             success: true,

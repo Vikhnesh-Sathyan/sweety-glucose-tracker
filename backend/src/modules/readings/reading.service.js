@@ -5,43 +5,70 @@ const { pool } = require("../../config/db");
 const createReading = async (userId, readingData) => {
     const { reading_date, time_slot, glucose_value } = readingData;
 
-    // Check whether the user already has this time slot on this date
-    const existingReading = await pool.query(
-        `SELECT id FROM readings
-         WHERE user_id = $1
-         AND reading_date = $2
-         AND time_slot = $3`,
-        [userId, reading_date, time_slot]
-    );
+    const client = await pool.connect();
 
-    if (existingReading.rows.length > 0) {
+    try {
+        await client.query("BEGIN");
+
+        // Lock the user's row to prevent concurrent reading changes
+        await client.query(
+            "SELECT id FROM users WHERE id = $1 FOR UPDATE",
+            [userId]
+        );
+
+        // Check duplicate time slot
+        const existingReading = await client.query(
+            `SELECT id FROM readings
+             WHERE user_id = $1
+             AND reading_date = $2
+             AND time_slot = $3`,
+            [userId, reading_date, time_slot]
+        );
+
+        if (existingReading.rows.length > 0) {
+            throw new Error(
+                `You already have an ${time_slot} reading for this date.`
+            );
+        }
+
+        // Check daily reading limit
+        const dailyCount = await client.query(
+            `SELECT COUNT(*) FROM readings
+             WHERE user_id = $1
+             AND reading_date = $2`,
+            [userId, reading_date]
+        );
+
+        if (Number(dailyCount.rows[0].count) >= 4) {
+            throw new Error("You can add only 4 readings per day.");
+        }
+
+        // Insert reading
+        const result = await client.query(
+            `INSERT INTO readings
+             (user_id, reading_date, time_slot, glucose_value)
+             VALUES ($1, $2, $3, $4)
+             RETURNING *`,
+            [userId, reading_date, time_slot, glucose_value]
+        );
+
+        await client.query("COMMIT");
+
+        return result.rows[0];
+
+   } catch (error) {
+    await client.query("ROLLBACK");
+
+    if (error.code === "23505") {
         throw new Error(
             `You already have an ${time_slot} reading for this date.`
         );
     }
 
-    // Check maximum 4 readings per day
-    const dailyCount = await pool.query(
-        `SELECT COUNT(*) FROM readings
-         WHERE user_id = $1
-         AND reading_date = $2`,
-        [userId, reading_date]
-    );
-
-    if (Number(dailyCount.rows[0].count) >= 4) {
-        throw new Error("You can add only 4 readings per day.");
+    throw error;
+} finally {
+        client.release();
     }
-
-    // Insert reading
-    const result = await pool.query(
-        `INSERT INTO readings
-         (user_id, reading_date, time_slot, glucose_value)
-         VALUES ($1, $2, $3, $4)
-         RETURNING *`,
-        [userId, reading_date, time_slot, glucose_value]
-    );
-
-    return result.rows[0];
 };
 
 // Get all readings for logged-in user
@@ -71,17 +98,84 @@ const getReadingById = async (userId, readingId) => {
 const updateReading = async (userId, readingId, readingData) => {
     const { reading_date, time_slot, glucose_value } = readingData;
 
-    const result = await pool.query(
-        `UPDATE readings
-         SET reading_date = $1,
-             time_slot = $2,
-             glucose_value = $3
-         WHERE id = $4 AND user_id = $5
-         RETURNING *`,
-        [reading_date, time_slot, glucose_value, readingId, userId]
-    );
+    const client = await pool.connect();
 
-    return result.rows[0];
+    try {
+        await client.query("BEGIN");
+
+        // Lock the user's row
+        await client.query(
+            "SELECT id FROM users WHERE id = $1 FOR UPDATE",
+            [userId]
+        );
+
+        // Check whether the reading belongs to this user
+        const currentReading = await client.query(
+            `SELECT id, reading_date
+             FROM readings
+             WHERE id = $1 AND user_id = $2`,
+            [readingId, userId]
+        );
+
+        if (currentReading.rows.length === 0) {
+            throw new Error("Reading not found.");
+        }
+
+        // Check duplicate time slot, excluding current reading
+        const existingReading = await client.query(
+            `SELECT id FROM readings
+             WHERE user_id = $1
+             AND reading_date = $2
+             AND time_slot = $3
+             AND id != $4`,
+            [userId, reading_date, time_slot, readingId]
+        );
+
+        if (existingReading.rows.length > 0) {
+            throw new Error(
+                `You already have an ${time_slot} reading for this date.`
+            );
+        }
+
+        // Check daily limit for the new date
+        const dailyCount = await client.query(
+            `SELECT COUNT(*) FROM readings
+             WHERE user_id = $1
+             AND reading_date = $2`,
+            [userId, reading_date]
+        );
+
+        const count = Number(dailyCount.rows[0].count);
+
+        const isSameDate =
+            currentReading.rows[0].reading_date.toISOString().slice(0, 10) === reading_date;
+
+        if (count >= 4 && !isSameDate) {
+            throw new Error("You can add only 4 readings per day.");
+        }
+
+        // Update reading
+        const result = await client.query(
+            `UPDATE readings
+             SET reading_date = $1,
+                 time_slot = $2,
+                 glucose_value = $3
+             WHERE id = $4 AND user_id = $5
+             RETURNING *`,
+            [reading_date, time_slot, glucose_value, readingId, userId]
+        );
+
+        await client.query("COMMIT");
+
+        return result.rows[0];
+
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+
+    } finally {
+        client.release();
+    }
 };
 
 // Delete a reading

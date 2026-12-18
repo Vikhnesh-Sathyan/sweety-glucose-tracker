@@ -9,6 +9,11 @@ const {
 
 const { validateReading } = require("./reading.validation");
 
+// Validate reading ID
+const isValidId = (id) => {
+    return /^\d+$/.test(id) && Number(id) > 0;
+};
+
 // Create reading
 const addReading = async (req, res) => {
     try {
@@ -21,10 +26,7 @@ const addReading = async (req, res) => {
             });
         }
 
-        const reading = await createReading(
-            req.user.id,
-            req.body
-        );
+        const reading = await createReading(req.user.id, req.body);
 
         return res.status(201).json({
             success: true,
@@ -62,9 +64,16 @@ const getAllReadings = async (req, res) => {
 // Get reading by ID
 const getSingleReading = async (req, res) => {
     try {
+        if (!isValidId(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid reading ID."
+            });
+        }
+
         const reading = await getReadingById(
             req.user.id,
-            req.params.id
+            Number(req.params.id)
         );
 
         if (!reading) {
@@ -90,6 +99,13 @@ const getSingleReading = async (req, res) => {
 // Update reading
 const editReading = async (req, res) => {
     try {
+        if (!isValidId(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid reading ID."
+            });
+        }
+
         const validationError = validateReading(req.body);
 
         if (validationError) {
@@ -101,7 +117,7 @@ const editReading = async (req, res) => {
 
         const reading = await updateReading(
             req.user.id,
-            req.params.id,
+            Number(req.params.id),
             req.body
         );
 
@@ -129,9 +145,16 @@ const editReading = async (req, res) => {
 // Delete reading
 const removeReading = async (req, res) => {
     try {
+        if (!isValidId(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid reading ID."
+            });
+        }
+
         const reading = await deleteReading(
             req.user.id,
-            req.params.id
+            Number(req.params.id)
         );
 
         if (!reading) {
