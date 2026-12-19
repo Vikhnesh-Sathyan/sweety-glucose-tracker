@@ -2,6 +2,7 @@ import SummaryCards from "../components/SummaryCards";
 import DailyReport from "../components/DailyReport";
 import MonthToDateReport from "../components/MonthToDateReport";
 import PreviousMonthReport from "../components/PreviousMonthReport";
+import GlucoseTrendChart from "../components/GlucoseTrendChart";
 
 import "./ReportsPage.css";
 
@@ -14,6 +15,8 @@ function ReportsPage() {
       </header>
 
       <SummaryCards />
+
+      <GlucoseTrendChart />
 
       <DailyReport />
 
