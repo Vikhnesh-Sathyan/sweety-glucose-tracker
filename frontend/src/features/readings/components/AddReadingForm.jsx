@@ -1,9 +1,14 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import api from "../../../services/api";
 import "./AddReadingForm.css";
 
-function AddReadingForm({ onReadingAdded }) {
+function AddReadingForm({
+  onReadingAdded,
+  editingReading,
+  onReadingUpdated,
+  onCancelEdit,
+}) {
   const [formData, setFormData] = useState({
     reading_date: "",
     time_slot: "",
@@ -13,6 +18,20 @@ function AddReadingForm({ onReadingAdded }) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
+
+  // Populate form when editing an existing reading
+  useEffect(() => {
+    if (editingReading) {
+      setFormData({
+        reading_date: editingReading.reading_date.slice(0, 10),
+        time_slot: editingReading.time_slot,
+        glucose_value: String(editingReading.glucose_value),
+      });
+
+      setSuccess("");
+      setError("");
+    }
+  }, [editingReading]);
 
   // Handle input changes
   function handleChange(event) {
@@ -26,6 +45,17 @@ function AddReadingForm({ onReadingAdded }) {
     setError("");
     setSuccess("");
   }
+
+  // Reset form
+function resetForm() {
+  setFormData({
+    reading_date: "",
+    time_slot: "",
+    glucose_value: "",
+  });
+
+  setError("");
+}
 
   // Submit glucose reading
   async function handleSubmit(event) {
@@ -74,22 +104,40 @@ function AddReadingForm({ onReadingAdded }) {
     setSuccess("");
     setLoading(true);
 
+    const readingData = {
+      ...formData,
+      glucose_value: glucoseValue,
+    };
+
     try {
-      await api.post("/readings", {
-        ...formData,
-        glucose_value: glucoseValue,
-      });
-      if (onReadingAdded) {
-        onReadingAdded();
+      if (editingReading) {
+        // Update existing reading
+        await api.put(
+          `/readings/${editingReading.id}`,
+          readingData
+        );
+
+        setSuccess("Reading updated successfully!");
+
+        if (onReadingUpdated) {
+          onReadingUpdated();
+        }
+      } else {
+        // Create new reading
+        await api.post("/readings", readingData);
+
+        setSuccess("Reading saved successfully!");
+
+        if (onReadingAdded) {
+          onReadingAdded();
+        }
       }
 
-      setSuccess("Reading saved successfully!");
+      resetForm();
 
-      setFormData({
-        reading_date: "",
-        time_slot: "",
-        glucose_value: "",
-      });
+      if (editingReading && onCancelEdit) {
+        onCancelEdit();
+      }
     } catch (error) {
       setError(
         error.response?.data?.message ||
@@ -100,14 +148,30 @@ function AddReadingForm({ onReadingAdded }) {
     }
   }
 
+  // Cancel editing
+ function handleCancelEdit() {
+  resetForm();
+  setSuccess("");
+
+  if (onCancelEdit) {
+    onCancelEdit();
+  }
+}
+
   return (
     <section className="add-reading-form">
-      <h2>Add New Reading</h2>
-      <p>Record your blood glucose level.</p>
+      <h2>{editingReading ? "Edit Reading" : "Add New Reading"}</h2>
+
+      <p>
+        {editingReading
+          ? "Update your blood glucose reading."
+          : "Record your blood glucose level."}
+      </p>
 
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <label htmlFor="reading-date">Reading Date</label>
+
           <input
             type="date"
             id="reading-date"
@@ -119,6 +183,7 @@ function AddReadingForm({ onReadingAdded }) {
 
         <div className="form-group">
           <label htmlFor="time-slot">Time Slot</label>
+
           <select
             id="time-slot"
             name="time_slot"
@@ -156,8 +221,24 @@ function AddReadingForm({ onReadingAdded }) {
         {success && <p className="form-success">{success}</p>}
 
         <button type="submit" disabled={loading}>
-          {loading ? "Saving..." : "Save Reading"}
+          {loading
+            ? editingReading
+              ? "Updating..."
+              : "Saving..."
+            : editingReading
+              ? "Update Reading"
+              : "Save Reading"}
         </button>
+
+        {editingReading && (
+          <button
+            type="button"
+            onClick={handleCancelEdit}
+            disabled={loading}
+          >
+            Cancel
+          </button>
+        )}
       </form>
     </section>
   );

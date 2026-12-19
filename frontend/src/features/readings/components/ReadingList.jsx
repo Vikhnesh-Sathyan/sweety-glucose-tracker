@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import api from "../../../services/api";
 import "./ReadingList.css";
 
-function ReadingList({ refreshTrigger }) {
+function ReadingList({ refreshTrigger, onEditReading }) {
   const [readings, setReadings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -85,15 +85,23 @@ function ReadingList({ refreshTrigger }) {
                   <td>{reading.reading_date.slice(0, 10)}</td>
                   <td>{reading.time_slot}</td>
                   <td>{reading.glucose_value} mg/dL</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="delete-button"
-                      onClick={() => handleDelete(reading.id)}
-                    >
-                      Delete
-                    </button>
-                  </td>
+                <td>
+  <button
+    type="button"
+    className="edit-button"
+    onClick={() => onEditReading(reading)}
+  >
+    Edit
+  </button>
+
+  <button
+    type="button"
+    className="delete-button"
+    onClick={() => handleDelete(reading.id)}
+  >
+    Delete
+  </button>
+</td>
                 </tr>
               ))}
             </tbody>
