@@ -1,15 +1,20 @@
+
 import { useState } from "react";
+import api from "../../../services/api";
 import "./AddReadingForm.css";
 
-function AddReadingForm() {
+function AddReadingForm({ onReadingAdded }) {
   const [formData, setFormData] = useState({
     reading_date: "",
     time_slot: "",
     glucose_value: "",
   });
 
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
 
+  // Handle input changes
   function handleChange(event) {
     const { name, value } = event.target;
 
@@ -19,53 +24,82 @@ function AddReadingForm() {
     }));
 
     setError("");
+    setSuccess("");
   }
 
-  
-async function handleSubmit(event) {
-  event.preventDefault();
+  // Submit glucose reading
+  async function handleSubmit(event) {
+    event.preventDefault();
 
-  if (!formData.reading_date) {
-    setError("Please select a date.");
-    return;
+    if (!formData.reading_date) {
+      setError("Please select a date.");
+      return;
+    }
+
+    if (!formData.time_slot) {
+      setError("Please select a time slot.");
+      return;
+    }
+
+    if (formData.glucose_value === "") {
+      setError("Please enter a glucose value.");
+      return;
+    }
+
+    const glucoseValue = Number(formData.glucose_value);
+
+    if (
+      !Number.isInteger(glucoseValue) ||
+      glucoseValue < 40 ||
+      glucoseValue > 600
+    ) {
+      setError("Value must be between 40 and 600 mg/dl.");
+      return;
+    }
+
+    const today = new Date();
+
+    const localToday = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, "0"),
+      String(today.getDate()).padStart(2, "0"),
+    ].join("-");
+
+    if (formData.reading_date > localToday) {
+      setError("Date cannot be in the future.");
+      return;
+    }
+
+    setError("");
+    setSuccess("");
+    setLoading(true);
+
+    try {
+      await api.post("/readings", {
+        ...formData,
+        glucose_value: glucoseValue,
+      });
+      if (onReadingAdded) {
+        onReadingAdded();
+      }
+
+      setSuccess("Reading saved successfully!");
+
+      setFormData({
+        reading_date: "",
+        time_slot: "",
+        glucose_value: "",
+      });
+    } catch (error) {
+      setError(
+        error.response?.data?.message ||
+          "Unable to save reading. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
-  if (!formData.time_slot) {
-    setError("Please select a time slot.");
-    return;
-  }
-
-  if (formData.glucose_value === "") {
-    setError("Please enter a glucose value.");
-    return;
-  }
-
-  const glucoseValue = Number(formData.glucose_value);
-
-  if (!Number.isInteger(glucoseValue) || glucoseValue < 40 || glucoseValue > 600) {
-    setError("Value must be between 40 and 600 mg/dl.");
-    return;
-  }
-
-  const today = new Date();
-  const localToday = [
-    today.getFullYear(),
-    String(today.getMonth() + 1).padStart(2, "0"),
-    String(today.getDate()).padStart(2, "0"),
-  ].join("-");
-
-  if (formData.reading_date > localToday) {
-    setError("Date cannot be in the future.");
-    return;
-  }
-
-  setError("");
-
-  console.log("Ready to submit:", {
-    ...formData,
-    glucose_value: glucoseValue,
-  });
-}
   return (
     <section className="add-reading-form">
       <h2>Add New Reading</h2>
@@ -100,7 +134,10 @@ async function handleSubmit(event) {
         </div>
 
         <div className="form-group">
-          <label htmlFor="glucose-value">Glucose Value (mg/dL)</label>
+          <label htmlFor="glucose-value">
+            Glucose Value (mg/dL)
+          </label>
+
           <input
             type="number"
             id="glucose-value"
@@ -116,7 +153,11 @@ async function handleSubmit(event) {
 
         {error && <p className="form-error">{error}</p>}
 
-        <button type="submit">Save Reading</button>
+        {success && <p className="form-success">{success}</p>}
+
+        <button type="submit" disabled={loading}>
+          {loading ? "Saving..." : "Save Reading"}
+        </button>
       </form>
     </section>
   );

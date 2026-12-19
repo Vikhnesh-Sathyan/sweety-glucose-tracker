@@ -1,8 +1,17 @@
+import { useState } from "react";
+
 import AddReadingForm from "../components/AddReadingForm";
+import ReadingList from "../components/ReadingList";
 
 import "./ReadingsPage.css";
 
 function ReadingsPage() {
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  function handleReadingAdded() {
+    setRefreshTrigger((previous) => previous + 1);
+  }
+
   return (
     <div className="readings-page">
       <header className="readings-header">
@@ -10,7 +19,9 @@ function ReadingsPage() {
         <p>Track and manage your daily blood glucose levels.</p>
       </header>
 
-      <AddReadingForm />
+      <AddReadingForm onReadingAdded={handleReadingAdded} />
+
+      <ReadingList refreshTrigger={refreshTrigger} />
     </div>
   );
 }
