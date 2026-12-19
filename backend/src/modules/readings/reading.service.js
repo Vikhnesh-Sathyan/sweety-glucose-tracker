@@ -56,17 +56,17 @@ const createReading = async (userId, readingData) => {
 
         return result.rows[0];
 
-   } catch (error) {
-    await client.query("ROLLBACK");
+    } catch (error) {
+        await client.query("ROLLBACK");
 
-    if (error.code === "23505") {
-        throw new Error(
-            `You already have an ${time_slot} reading for this date.`
-        );
-    }
+        if (error.code === "23505") {
+            throw new Error(
+                `You already have an ${time_slot} reading for this date.`
+            );
+        }
 
-    throw error;
-} finally {
+        throw error;
+    } finally {
         client.release();
     }
 };
@@ -74,7 +74,14 @@ const createReading = async (userId, readingData) => {
 // Get all readings for logged-in user
 const getReadings = async (userId) => {
     const result = await pool.query(
-        `SELECT * FROM readings
+        `SELECT
+            id,
+            user_id,
+            TO_CHAR(reading_date, 'YYYY-MM-DD') AS reading_date,
+            time_slot,
+            glucose_value,
+            created_at
+         FROM readings
          WHERE user_id = $1
          ORDER BY reading_date DESC, created_at DESC`,
         [userId]
@@ -86,7 +93,14 @@ const getReadings = async (userId) => {
 // Get one reading belonging to logged-in user
 const getReadingById = async (userId, readingId) => {
     const result = await pool.query(
-        `SELECT * FROM readings
+        `SELECT
+            id,
+            user_id,
+            TO_CHAR(reading_date, 'YYYY-MM-DD') AS reading_date,
+            time_slot,
+            glucose_value,
+            created_at
+         FROM readings
          WHERE id = $1 AND user_id = $2`,
         [readingId, userId]
     );
@@ -147,8 +161,11 @@ const updateReading = async (userId, readingId, readingData) => {
 
         const count = Number(dailyCount.rows[0].count);
 
-        const isSameDate =
-            currentReading.rows[0].reading_date.toISOString().slice(0, 10) === reading_date;
+        const currentDate = currentReading.rows[0].reading_date
+            .toISOString()
+            .slice(0, 10);
+
+        const isSameDate = currentDate === reading_date;
 
         if (count >= 4 && !isSameDate) {
             throw new Error("You can add only 4 readings per day.");

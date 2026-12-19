@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   LineChart,
@@ -10,7 +11,6 @@ import {
 } from "recharts";
 
 import api from "../../../services/api";
-
 import "./GlucoseTrendChart.css";
 
 function GlucoseTrendChart() {
@@ -22,6 +22,9 @@ function GlucoseTrendChart() {
     async function fetchReadings() {
       try {
         const response = await api.get("/readings");
+
+console.log("API readings:", response.data.data);
+console.log("Reading date:", response.data.data.map(r => r.reading_date));
 
         const sortedReadings = [...response.data.data].sort(
           (a, b) =>
@@ -57,16 +60,25 @@ function GlucoseTrendChart() {
       <h2>Glucose Trend</h2>
 
       <div className="chart-container">
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={readings}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart
+            data={readings}
+            margin={{
+              top: 10,
+              right: 20,
+              bottom: 35,
+              left: 15,
+            }}
+          >
             <CartesianGrid strokeDasharray="3 3" />
 
             <XAxis
               dataKey="date"
               angle={-25}
               textAnchor="end"
-              height={80}
-              interval="preserveStartEnd"
+              height={100}
+              interval={0}
+              tick={{ fontSize: 12 }}
             />
 
             <YAxis
