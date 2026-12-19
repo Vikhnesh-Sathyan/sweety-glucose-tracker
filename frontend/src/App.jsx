@@ -6,6 +6,7 @@ import Signup from "./features/auth/signup/Signup";
 import Dashboard from "./dashboard/Dashboard";
 import ReadingsPage from "./features/readings/pages/ReadingsPage";
 import ProtectedRoute from "./components/common/ProtectedRoute";
+import ReportsPage from "./features/reports/pages/ReportsPage";
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/readings" element={<ReadingsPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />

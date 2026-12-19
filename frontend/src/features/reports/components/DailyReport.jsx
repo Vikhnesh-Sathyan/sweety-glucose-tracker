@@ -67,7 +67,8 @@ function DailyReport() {
 
             <tbody>
               {report.map((reading) => (
-                <tr key={reading.id}>
+                <tr key={`${reading.reading_date}-${reading.time_slot}`}>
+                    
                   <td>{reading.time_slot}</td>
                   <td>{reading.glucose_value} mg/dL</td>
                 </tr>

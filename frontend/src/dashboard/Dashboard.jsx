@@ -1,40 +1,45 @@
+
 import { Link, useNavigate } from "react-router-dom";
 import "./Dashboard.css";
 
 function Dashboard() {
-
   const navigate = useNavigate();
 
-function handleLogout() {
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
+  function handleLogout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
 
-  navigate("/login", { replace: true });
-}
+    navigate("/login", { replace: true });
+  }
 
   return (
-
     <div className="dashboard-page">
       <header className="dashboard-header">
         <div>
           <h1>
-            Good day, {JSON.parse(localStorage.getItem("user") || "{}").name || "there"}!
+            Good day,{" "}
+            {JSON.parse(localStorage.getItem("user") || "{}").name || "there"}!
           </h1>
           <p>Welcome to your glucose tracking dashboard.</p>
         </div>
 
-        <Link to="/readings" className="add-reading-button">
-          + Add Reading
-        </Link>
+        <div className="dashboard-actions">
+          <Link to="/readings" className="add-reading-button">
+            + Add Reading
+          </Link>
 
-        <button
-  type="button"
-  onClick={handleLogout}
-  className="logout-button"
->
-  Logout
-</button>
+          <Link to="/reports" className="add-reading-button">
+            View Reports
+          </Link>
 
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="logout-button"
+          >
+            Logout
+          </button>
+        </div>
       </header>
 
       <section className="dashboard-summary">

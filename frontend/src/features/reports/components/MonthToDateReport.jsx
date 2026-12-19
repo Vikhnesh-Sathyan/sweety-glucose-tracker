@@ -54,10 +54,6 @@ function MonthToDateReport() {
       {!loading && !error && report && (
         <div className="report-summary">
           <p>
-            <strong>Period:</strong>{" "}
-            {report.start_date} to {report.end_date}
-          </p>
-          <p>
             <strong>Total Readings:</strong> {report.total}
           </p>
           <p>
