@@ -5,6 +5,7 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
+  box-sizing: border-box;
 }
 
 .add-reading-form h2 {
@@ -29,6 +30,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .add-reading-form label {
@@ -39,20 +41,33 @@
 
 .add-reading-form input,
 .add-reading-form select {
+  display: block;
+  box-sizing: border-box;
   width: 100%;
+  min-height: 46px;
   padding: 12px 14px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   outline: none;
-  background: #ffffff;
-  color: #1e293b;
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+  font-family: inherit;
   font-size: 14px;
+  appearance: none;
+  -webkit-appearance: none;
+  color-scheme: light;
 }
 
 .add-reading-form input:focus,
 .add-reading-form select:focus {
+  background-color: #ffffff !important;
   border-color: #0d9488;
   box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+}
+
+.add-reading-form input::placeholder {
+  color: #94a3b8;
+  opacity: 1;
 }
 
 .add-reading-form button {
@@ -70,20 +85,21 @@
   background: #0f766e;
 }
 
+.add-reading-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .form-error {
   margin: 0;
   color: #dc2626;
   font-size: 13px;
   font-weight: 500;
 }
+
 .form-success {
   margin: 0;
   color: #15803d;
   font-size: 13px;
   font-weight: 500;
-}
-
-.add-reading-form button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
